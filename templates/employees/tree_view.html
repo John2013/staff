@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Система управления сотрудниками{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0">
+                <i class="bi bi-diagram-3 text-primary"></i>
+                {{ title }}
+            </h1>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary" id="expandAll">
+                    <i class="bi bi-arrows-expand"></i>
+                    Развернуть все
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="collapseAll">
+                    <i class="bi bi-arrows-collapse"></i>
+                    Свернуть все
+                </button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-building"></i>
+                    Структура отделов
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if root_departments %}
+                    <div id="departmentTree" class="tree-container">
+                        {% for department in root_departments %}
+                            <div class="tree-node level-0" data-department-id="{{ department.id }}">
+                                <div class="department-node d-flex align-items-center" 
+                                     data-department-id="{{ department.id }}"
+                                     data-has-children="{% if department.get_children or department.employees.all %}true{% else %}false{% endif %}">
+                                    
+                                    {% if department.get_children or department.employees.all %}
+                                        <i class="bi bi-chevron-right expand-icon me-2"></i>
+                                        <div class="spinner-border spinner-border-sm loading-spinner me-2" role="status">
+                                            <span class="visually-hidden">Загрузка...</span>
+                                        </div>
+                                    {% else %}
+                                        <i class="bi bi-dot me-2"></i>
+                                    {% endif %}
+                                    
+                                    <i class="bi bi-building me-2 text-primary"></i>
+                                    <strong>{{ department.name }}</strong>
+                                    
+                                    <span class="badge bg-secondary ms-2">
+                                        {{ department.employees.count }} сотр.
+                                    </span>
+                                </div>
+                                
+                                <!-- Placeholder for lazy-loaded children -->
+                                <div class="children-container" style="display: none;"></div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-info" role="alert">
+                        <i class="bi bi-info-circle"></i>
+                        Отделы не найдены. 
+                        <a href="/admin/employees/department/add/" class="alert-link">Создать первый отдел</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Template for department nodes (used by JavaScript) -->
+<template id="departmentNodeTemplate">
+    <div class="tree-node" data-department-id="">
+        <div class="department-node d-flex align-items-center" data-department-id="" data-has-children="">
+            <i class="bi bi-chevron-right expand-icon me-2"></i>
+            <div class="spinner-border spinner-border-sm loading-spinner me-2" role="status">
+                <span class="visually-hidden">Загрузка...</span>
+            </div>
+            <i class="bi bi-building me-2 text-primary"></i>
+            <strong class="department-name"></strong>
+            <span class="badge bg-secondary ms-2 employee-count"></span>
+        </div>
+        <div class="children-container" style="display: none;"></div>
+    </div>
+</template>
+
+<!-- Template for employee nodes (used by JavaScript) -->
+<template id="employeeNodeTemplate">
+    <div class="tree-node employee-node">
+        <div class="d-flex align-items-center">
+            <i class="bi bi-person-fill me-2 text-success"></i>
+            <div class="flex-grow-1">
+                <div class="fw-semibold employee-name"></div>
+                <div class="small text-muted">
+                    <span class="employee-position"></span>
+                    <span class="mx-2">•</span>
+                    <span class="employee-hire-date"></span>
+                    <span class="mx-2">•</span>
+                    <span class="employee-salary"></span> ₽
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tree = document.getElementById('departmentTree');
+    const expandAllBtn = document.getElementById('expandAll');
+    const collapseAllBtn = document.getElementById('collapseAll');
+    
+    // Cache for loaded department data to avoid redundant requests
+    const loadedDepartments = new Set();
+    
+    // Handle department node clicks for lazy loading
+    tree.addEventListener('click', function(e) {
+        const departmentNode = e.target.closest('.department-node');
+        if (!departmentNode) return;
+        
+        const departmentId = departmentNode.dataset.departmentId;
+        const hasChildren = departmentNode.dataset.hasChildren === 'true';
+        
+        if (!hasChildren) return;
+        
+        const treeNode = departmentNode.closest('.tree-node');
+        const childrenContainer = treeNode.querySelector('.children-container');
+        const expandIcon = departmentNode.querySelector('.expand-icon');
+        
+        // Toggle expanded state
+        const isExpanded = departmentNode.classList.contains('expanded');
+        
+        if (isExpanded) {
+            // Collapse
+            departmentNode.classList.remove('expanded');
+            expandIcon.classList.remove('expanded');
+            childrenContainer.style.display = 'none';
+        } else {
+            // Expand
+            departmentNode.classList.add('expanded');
+            expandIcon.classList.add('expanded');
+            
+            // Load children if not already loaded
+            if (!loadedDepartments.has(departmentId)) {
+                loadDepartmentChildren(departmentId, childrenContainer, departmentNode);
+            } else {
+                childrenContainer.style.display = 'block';
+            }
+        }
+    });
+    
+    // Load department children via AJAX
+    function loadDepartmentChildren(departmentId, container, departmentNode) {
+        // Show loading state
+        departmentNode.classList.add('loading');
+        
+        fetch(`/ajax/department/${departmentId}/children/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    renderChildren(data.children, container);
+                    container.style.display = 'block';
+                    loadedDepartments.add(departmentId);
+                } else {
+                    showError(container, data.error || 'Ошибка загрузки данных');
+                }
+            })
+            .catch(error => {
+                console.error('Error loading department children:', error);
+                showError(container, 'Ошибка сети при загрузке данных');
+            })
+            .finally(() => {
+                // Hide loading state
+                departmentNode.classList.remove('loading');
+            });
+    }
+    
+    // Render children (departments and employees)
+    function renderChildren(children, container) {
+        container.innerHTML = '';
+        
+        children.forEach(child => {
+            if (child.type === 'department') {
+                const departmentElement = createDepartmentElement(child);
+                container.appendChild(departmentElement);
+            } else if (child.type === 'employee') {
+                const employeeElement = createEmployeeElement(child);
+                container.appendChild(employeeElement);
+            }
+        });
+    }
+    
+    // Create department element from template
+    function createDepartmentElement(department) {
+        const template = document.getElementById('departmentNodeTemplate');
+        const element = template.content.cloneNode(true);
+        
+        const treeNode = element.querySelector('.tree-node');
+        const departmentNode = element.querySelector('.department-node');
+        
+        treeNode.classList.add(`level-${department.level}`);
+        treeNode.dataset.departmentId = department.id;
+        
+        departmentNode.dataset.departmentId = department.id;
+        departmentNode.dataset.hasChildren = department.has_children;
+        
+        element.querySelector('.department-name').textContent = department.name;
+        
+        // If no children, replace expand icon with dot
+        if (!department.has_children) {
+            const expandIcon = element.querySelector('.expand-icon');
+            expandIcon.className = 'bi bi-dot me-2';
+            element.querySelector('.loading-spinner').remove();
+        }
+        
+        return element;
+    }
+    
+    // Create employee element from template
+    function createEmployeeElement(employee) {
+        const template = document.getElementById('employeeNodeTemplate');
+        const element = template.content.cloneNode(true);
+        
+        const treeNode = element.querySelector('.tree-node');
+        treeNode.classList.add(`level-${employee.level}`);
+        
+        element.querySelector('.employee-name').textContent = employee.full_name;
+        element.querySelector('.employee-position').textContent = employee.position;
+        element.querySelector('.employee-hire-date').textContent = employee.hire_date;
+        element.querySelector('.employee-salary').textContent = Number(employee.salary).toLocaleString('ru-RU');
+        
+        return element;
+    }
+    
+    // Show error message
+    function showError(container, message) {
+        container.innerHTML = `
+            <div class="alert alert-danger alert-sm" role="alert">
+                <i class="bi bi-exclamation-triangle"></i>
+                ${message}
+            </div>
+        `;
+        container.style.display = 'block';
+    }
+    
+    // Expand all departments (only first level for performance)
+    expandAllBtn.addEventListener('click', function() {
+        const rootDepartments = tree.querySelectorAll('.tree-node.level-0 .department-node[data-has-children="true"]');
+        rootDepartments.forEach(dept => {
+            if (!dept.classList.contains('expanded')) {
+                dept.click();
+            }
+        });
+    });
+    
+    // Collapse all departments
+    collapseAllBtn.addEventListener('click', function() {
+        const expandedDepartments = tree.querySelectorAll('.department-node.expanded');
+        expandedDepartments.forEach(dept => {
+            dept.click();
+        });
+    });
+});
+</script>
+{% endblock %}
