@@ -1,7 +1,6 @@
 import pytest
-from django.core.exceptions import ValidationError
 from decimal import Decimal
-from datetime import date, timedelta
+from datetime import date
 from hypothesis import given, strategies as st, settings
 import re
 from .models import Department, Employee
@@ -284,7 +283,7 @@ class TestDepartmentAdmin:
         from django.http import HttpRequest
 
         root_dept = Department.objects.create(name="Root Department")
-        child_dept = Department.objects.create(
+        Department.objects.create(
             name="Child Department", parent=root_dept
         )
 
@@ -389,14 +388,13 @@ class TestEmployeeAdmin:
     def test_employee_admin_department_field_customization(self):
         """Test that department field in forms shows proper ordering."""
         from .admin import EmployeeAdmin
-        from django.db import models
 
         # Create additional departments to test ordering
         root_dept = Department.objects.create(name="A Root Department")
-        child_dept = Department.objects.create(
+        Department.objects.create(
             name="B Child Department", parent=root_dept
         )
-        another_root = Department.objects.create(name="C Another Root")
+        Department.objects.create(name="C Another Root")
 
         admin_instance = EmployeeAdmin(Employee, None)
 
@@ -427,7 +425,7 @@ class TestAdminIntegrationCRUD:
         from django.contrib import admin
         from .models import Department
 
-        admin_instance = admin.site._registry[Department]
+        admin.site._registry[Department]
 
         new_dept = Department(name="New Admin Department", parent=self.department)
         new_dept.save()
@@ -455,7 +453,7 @@ class TestAdminIntegrationCRUD:
         from django.contrib import admin
         from .models import Employee
 
-        admin_instance = admin.site._registry[Employee]
+        admin.site._registry[Employee]
 
         new_employee = Employee(
             full_name="Admin Test Employee",
@@ -671,7 +669,7 @@ class TestTreeNodeInteractivityProperty:
 
         for emp_child in employee_children:
             assert emp_child["type"] == "employee"
-            assert emp_child["full_name"].startswith(f"Employee")
+            assert emp_child["full_name"].startswith("Employee")
             assert emp_child["full_name"].endswith(f"in {dept_name}")
             assert emp_child["position"].startswith("Position")
             assert emp_child["hire_date"] == "01.01.2020"  # Formatted date
@@ -944,7 +942,7 @@ class TestEmployeeInformationDisplayProperty:
         Department.objects.all().delete()
 
         department = Department.objects.create(name="Salary Test Department")
-        employee = Employee.objects.create(
+        Employee.objects.create(
             full_name="Salary Test Employee",
             position="Test Position",
             hire_date=date(2020, 1, 1),
@@ -984,9 +982,9 @@ class TestEmployeeInformationDisplayProperty:
         Department.objects.all().delete()
 
         department = Department.objects.create(name="Special Chars Department")
-        employee = Employee.objects.create(
-            full_name="Иванов Иван Иванович",  # Cyrillic characters
-            position="Старший разработчик",  # Cyrillic characters
+        Employee.objects.create(
+            full_name="Иванов Иван Иванович",
+            position="Старший разработчик",
             hire_date=date(2020, 1, 1),
             salary=Decimal("75000.50"),
             department=department,
@@ -1342,16 +1340,14 @@ class TestTreeExpansionIndicatorsProperty:
         parent_dept = Department.objects.create(name=dept_name)
 
         # Conditionally create child department
-        child_dept = None
         if has_child_departments:
-            child_dept = Department.objects.create(
+            Department.objects.create(
                 name=f"{dept_name} Child", parent=parent_dept
             )
 
         # Conditionally create employee
-        employee = None
         if has_employees:
-            employee = Employee.objects.create(
+            Employee.objects.create(
                 full_name=f"Employee in {dept_name}",
                 position="Test Position",
                 hire_date=date(2020, 1, 1),
@@ -1376,7 +1372,7 @@ class TestTreeExpansionIndicatorsProperty:
 
         dept_section = dept_match.group(1)
 
-        has_children_pattern = rf'data-has-children="([^"]*)"'
+        has_children_pattern = r'data-has-children="([^"]*)"'
         has_children_match = re.search(has_children_pattern, dept_section)
 
         assert has_children_match is not None, "data-has-children attribute not found"
@@ -1486,7 +1482,7 @@ class TestTreeExpansionIndicatorsProperty:
 
             dept_section = dept_match.group(1)
 
-            has_children_pattern = rf'data-has-children="([^"]*)"'
+            has_children_pattern = r'data-has-children="([^"]*)"'
             has_children_match = re.search(has_children_pattern, dept_section)
 
             assert has_children_match is not None, (
@@ -1554,7 +1550,7 @@ class TestTreeExpansionIndicatorsProperty:
 
         dept_section = dept_match.group(1)
 
-        has_children_pattern = rf'data-has-children="([^"]*)"'
+        has_children_pattern = r'data-has-children="([^"]*)"'
         has_children_match = re.search(has_children_pattern, dept_section)
         assert has_children_match is not None
 
@@ -2296,7 +2292,7 @@ class TestLazyLoadingIntegrationWorkflow:
         assert len(ajax_data["children"]) == 0  # No children initially
 
         # Simulate admin interface change: add employee to new department
-        new_employee = Employee.objects.create(
+        Employee.objects.create(
             full_name="New Admin Employee",
             position="Admin Position",
             hire_date=date(2023, 1, 1),
@@ -2344,7 +2340,7 @@ class TestLazyLoadingIntegrationWorkflow:
         cached_data = cache.get(cache_key)
         assert cached_data is not None
 
-        new_employee = Employee.objects.create(
+        Employee.objects.create(
             full_name="Cache Test Employee",
             position="Cache Position",
             hire_date=date(2023, 1, 1),

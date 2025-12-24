@@ -5,9 +5,9 @@ Pytest configuration and fixtures for employee-department-tree project.
 import pytest
 import os
 import django
-from django.conf import settings
-from django.test import override_settings
-from django.core.management import call_command
+from django.conf import settings  # noqa F401
+from django.test import override_settings  # noqa F401
+from django.core.management import call_command  # noqa F401
 from decimal import Decimal
 from datetime import date
 
@@ -16,7 +16,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "employee_department_tree.settin
 django.setup()
 
 # Now we can safely import models
-from employees.models import Department, Employee
+from employees.models import Department, Employee  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -151,7 +151,7 @@ def hypothesis_settings():
     """
     Configure Hypothesis settings for property-based tests.
     """
-    from hypothesis import settings, Verbosity
+    from hypothesis import settings, Verbosity  # noqa F811
 
     # Configure Hypothesis to run more examples for thorough testing
     settings.register_profile("ci", max_examples=100, verbosity=Verbosity.verbose)

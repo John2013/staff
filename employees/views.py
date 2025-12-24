@@ -1,10 +1,8 @@
 from django.shortcuts import render
 from django.http import JsonResponse
-from django.db.models import Prefetch, Count, Q
+from django.db.models import Count, Q
 from django.core.paginator import Paginator
 from django.core.cache import cache
-from django.conf import settings
-from django.db import connection
 from .models import Department, Employee
 import hashlib
 
