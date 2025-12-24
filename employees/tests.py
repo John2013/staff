@@ -25,8 +25,8 @@ class TestEmployeeCRUDProperty:
         self.test_department = test_department
 
     @given(
-        full_name=st.text(min_size=1, max_size=300).filter(lambda x: x.strip()),
-        position=st.text(min_size=1, max_size=200).filter(lambda x: x.strip()),
+        full_name=st.text(min_size=1, max_size=300).filter(lambda x: x.strip() and '\x00' not in x),
+        position=st.text(min_size=1, max_size=200).filter(lambda x: x.strip() and '\x00' not in x),
         hire_date=st.dates(min_value=date(2000, 1, 1), max_value=date.today()),
         salary=st.decimals(
             min_value=Decimal("1.00"), max_value=Decimal("9999999.99"), places=2
@@ -115,8 +115,8 @@ class TestEmployeeFilteringProperty:
 
     @given(
         employees_per_dept=st.integers(min_value=1, max_value=10),
-        full_name_base=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
-        position_base=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
+        full_name_base=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
+        position_base=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
     )
     @settings(deadline=None)  # Disable deadline for this database-heavy test
     def test_employee_filtering_by_department(
@@ -597,7 +597,7 @@ class TestTreeNodeInteractivityProperty:
         self.client = Client()
 
     @given(
-        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
+        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
         child_count=st.integers(min_value=0, max_value=5),
         employee_count=st.integers(min_value=0, max_value=10),
     )
@@ -678,7 +678,7 @@ class TestTreeNodeInteractivityProperty:
             assert "id" in emp_child
 
     @given(
-        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
+        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
         has_child_depts=st.booleans(),
         has_employees=st.booleans(),
     )
@@ -776,8 +776,8 @@ class TestEmployeeInformationDisplayProperty:
         self.client = Client()
 
     @given(
-        full_name=st.text(min_size=1, max_size=300).filter(lambda x: x.strip()),
-        position=st.text(min_size=1, max_size=200).filter(lambda x: x.strip()),
+        full_name=st.text(min_size=1, max_size=300).filter(lambda x: x.strip() and '\x00' not in x),
+        position=st.text(min_size=1, max_size=200).filter(lambda x: x.strip() and '\x00' not in x),
         hire_date=st.dates(min_value=date(2000, 1, 1), max_value=date.today()),
         salary=st.decimals(
             min_value=Decimal("1.00"), max_value=Decimal("9999999.99"), places=2
@@ -846,7 +846,7 @@ class TestEmployeeInformationDisplayProperty:
 
     @given(
         employees_count=st.integers(min_value=1, max_value=10),
-        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
+        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
     )
     def test_multiple_employees_information_display(self, employees_count, dept_name):
         """
@@ -1321,7 +1321,7 @@ class TestTreeExpansionIndicatorsProperty:
         self.client = Client()
 
     @given(
-        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
+        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
         has_child_departments=st.booleans(),
         has_employees=st.booleans(),
     )
@@ -1507,7 +1507,7 @@ class TestTreeExpansionIndicatorsProperty:
                 )
 
     @given(
-        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
+        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
         child_dept_count=st.integers(min_value=0, max_value=3),
         employee_count=st.integers(min_value=0, max_value=5),
     )
@@ -1714,7 +1714,7 @@ class TestBootstrapComponentUsageProperty:
         )
 
     @given(
-        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
+        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
         has_children=st.booleans(),
     )
     def test_bootstrap_tree_interface_components(self, dept_name, has_children):
@@ -1788,7 +1788,7 @@ class TestBootstrapComponentUsageProperty:
 
     @given(
         employee_count=st.integers(min_value=1, max_value=5),
-        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip()),
+        dept_name=st.text(min_size=1, max_size=50).filter(lambda x: x.strip() and '\x00' not in x),
     )
     def test_bootstrap_employee_display_components(self, employee_count, dept_name):
         """

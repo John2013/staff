@@ -165,9 +165,11 @@ def hypothesis_settings():
 @pytest.fixture(autouse=True)
 def enable_db_access_for_all_tests(db):
     """
-    Enable database access for all tests automatically.
+    Enable database access for all tests automatically and ensure clean state.
     """
-    pass
+    # Clean up any existing data before each test
+    Employee.objects.all().delete()
+    Department.objects.all().delete()
 
 
 @pytest.fixture
