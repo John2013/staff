@@ -127,7 +127,6 @@ employee_department_tree/
 │   └── employees/
 │       └── tree_view.html      # Главная страница с деревом
 ├── static/                     # Статические файлы (CSS, JS)
-├── .kiro/specs/                # Спецификации проекта
 ├── requirements.txt            # Python зависимости
 └── manage.py                   # Django утилита управления
 ```
